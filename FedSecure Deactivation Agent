@@ -1,0 +1,563 @@
+{
+  "name": "FedSecure Deactivation Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "functionCode": "return items.filter(item => {\n  const sepDate = new Date(item.json['Separation Date']);\n  const yesterday = new Date();\n  yesterday.setDate(yesterday.getDate() - 1);\n  return sepDate <= yesterday;\n});"
+      },
+      "id": "60397517-cf4f-4911-84b8-700d82a3846a",
+      "name": "Filter by Separation Date",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "return items.filter(item => item.json.equipment === 'N');"
+      },
+      "id": "60d7ab4c-321a-41de-b314-211a26bfbc91",
+      "name": "Check Equipment Returned",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "return items.filter(item => item.json['License Status'] === 'active');"
+      },
+      "id": "244aebdf-19a5-4123-8950-a9a3e97d1e3f",
+      "name": "Check License Active",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        0,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1Ed4gg-j0iv-iwIK3Ee5NfLA4X9MimW8t8kSOaDCZ2eE",
+          "mode": "list",
+          "cachedResultName": "IT Asset Management",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ed4gg-j0iv-iwIK3Ee5NfLA4X9MimW8t8kSOaDCZ2eE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "assets",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ed4gg-j0iv-iwIK3Ee5NfLA4X9MimW8t8kSOaDCZ2eE/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "employee id": "={{ $json['employee id'] }}",
+            "License Status": "revoked"
+          },
+          "matchingColumns": [
+            "employee id"
+          ],
+          "schema": [
+            {
+              "id": "employee id",
+              "displayName": "employee id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "employee name",
+              "displayName": "employee name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Separation Date",
+              "displayName": "Separation Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "equipment",
+              "displayName": "equipment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "License Type",
+              "displayName": "License Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "License Status",
+              "displayName": "License Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "AD Account Status",
+              "displayName": "AD Account Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "6e40ff90-f287-4a3a-9a40-dfe3a30bd26c",
+      "name": "Update License Status",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        256,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "return items.filter(item => item.json['AD Account Status'] === 'active');"
+      },
+      "id": "bd117f7e-1e74-43f5-82c9-7b5eafb6499c",
+      "name": "Check AD Active",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        0,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1Ed4gg-j0iv-iwIK3Ee5NfLA4X9MimW8t8kSOaDCZ2eE",
+          "mode": "list",
+          "cachedResultName": "IT Asset Management",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ed4gg-j0iv-iwIK3Ee5NfLA4X9MimW8t8kSOaDCZ2eE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "assets",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ed4gg-j0iv-iwIK3Ee5NfLA4X9MimW8t8kSOaDCZ2eE/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "employee id": "={{ $json['employee id'] }}",
+            "AD Account Status": "deactivated"
+          },
+          "matchingColumns": [
+            "employee id"
+          ],
+          "schema": [
+            {
+              "id": "employee id",
+              "displayName": "employee id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "employee name",
+              "displayName": "employee name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Separation Date",
+              "displayName": "Separation Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "equipment",
+              "displayName": "equipment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "License Type",
+              "displayName": "License Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "License Status",
+              "displayName": "License Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "AD Account Status",
+              "displayName": "AD Account Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "cf23ab9c-0ef0-4300-aca0-1df19a826fb8",
+      "name": "Update AD Status",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        256,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1Ed4gg-j0iv-iwIK3Ee5NfLA4X9MimW8t8kSOaDCZ2eE",
+          "mode": "list",
+          "cachedResultName": "IT Asset Management",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ed4gg-j0iv-iwIK3Ee5NfLA4X9MimW8t8kSOaDCZ2eE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "assets",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ed4gg-j0iv-iwIK3Ee5NfLA4X9MimW8t8kSOaDCZ2eE/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "ba359a67-f012-4f2e-b3dd-1119be455da1",
+      "name": "Read IT Asset Management Database",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        -480,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "subject": "=Urgent - Employee: {{ $json['employee id'] }} - Didn't Return Equipment",
+        "message": "=<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Unreturned Equipment Notice</title>\n</head>\n<body style=\"font-family: Arial, sans-serif; background-color: #f2f4f7; padding: 40px;\">\n  <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width: 600px; margin: auto; background-color: #ffffff; border: 1px solid #dcdcdc; border-radius: 8px;\">\n    <tr>\n      <td style=\"padding: 30px;\">\n        <h2 style=\"color: #1a1a1a; margin-bottom: 10px;\">🚨 Unreturned Company Equipment</h2>\n        <p style=\"font-size: 16px; color: #333333;\">\n          Our records indicate that the following former employee did not return company-issued equipment:\n        </p>\n\n        <table cellpadding=\"6\" cellspacing=\"0\" style=\"font-size: 16px; margin-top: 16px; color: #333;\">\n          <tr>\n            <td style=\"font-weight: bold;\">Employee Name:</td>\n            <td>{{ $json['employee name'] }}</td>\n          </tr>\n          <tr>\n            <td style=\"font-weight: bold;\">Employee ID:</td>\n            <td>{{ $json['employee id'] }}</td>\n          </tr>\n          <tr>\n            <td style=\"font-weight: bold;\">Separation Date:</td>\n            <td>{{ $json['Separation Date'] }}</td>\n          </tr>\n        </table>\n\n        <h3 style=\"color: #1a1a1a; margin-top: 28px;\">🔧 Action Required:</h3>\n        <ul style=\"font-size: 15px; color: #444444; line-height: 1.7; padding-left: 20px;\">\n          <li>Coordinate with the former employee’s manager to confirm what equipment was assigned.</li>\n          <li>Reach out to the employee to arrange the return of any outstanding items.</li>\n          <li>Document any returned or missing equipment for asset tracking records.</li>\n        </ul>\n\n        <p style=\"font-size: 14px; color: #666666; margin-top: 30px;\">\n          Please treat this matter with priority to ensure proper tracking of company assets.\n        </p>\n\n        <p style=\"font-size: 14px; color: #666666;\">Thank you,<br>\n        HR Compliance Team</p>\n      </td>\n    </tr>\n  </table>\n</body>\n</html>\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        528,
+        0
+      ],
+      "id": "989c82b7-5f9f-411d-9f97-892dc2887fa5",
+      "name": "Notify IT Equipment Missing",
+      "webhookId": "d1fdb409-8d5b-4f07-8f01-0f6f7fe9b17c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BPJt8PX4WmUFiMyH",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "subject": "=AI Agent - Revoked License of Former Employee - {{ $('Check License Active').item.json['employee name'] }}(ID: {{ $json['employee id'] }})",
+        "message": "=<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Software License Revoked</title>\n</head>\n<body style=\"font-family: Arial, sans-serif; background-color: #f2f4f7; padding: 40px;\">\n  <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width: 600px; margin: auto; background-color: #ffffff; border: 1px solid #dcdcdc; border-radius: 8px;\">\n    <tr>\n      <td style=\"padding: 30px;\">\n        <h2 style=\"color: #1a1a1a; margin-bottom: 10px;\">🔒 Software License Revoked</h2>\n        <p style=\"font-size: 16px; color: #333333;\">\n          Our records indicate that the following former employee still had an <strong>active software license</strong> post-separation. The AI Agent has now revoked access in the IT Asset Management System.\n        </p>\n\n        <table cellpadding=\"6\" cellspacing=\"0\" style=\"font-size: 16px; margin-top: 20px; color: #333;\">\n          <tr>\n            <td style=\"font-weight: bold;\">Employee Name:</td>\n            <td>{{ $('Check License Active').item.json['employee name'] }}</td>\n          </tr>\n          <tr>\n            <td style=\"font-weight: bold;\">Employee ID:</td>\n            <td>{{ $('Check License Active').item.json['employee id'] }}</td>\n          </tr>\n          <tr>\n            <td style=\"font-weight: bold;\">Separation Date:</td>\n            <td>{{ $('Check License Active').item.json['Separation Date'] }}</td>\n          </tr>\n          <tr>\n            <td style=\"font-weight: bold;\">License Update:</td>\n            <td>{{ $('Check License Active').item.json['License Type'] }} | <span style=\"color: #d9534f;\">From “active” to “revoked”</span></td>\n          </tr>\n        </table>\n\n        <p style=\"font-size: 15px; color: #555555; margin-top: 30px;\">\n          No further action is needed at this time. This update has been logged in the IT Asset Management System for compliance and auditing purposes.\n        </p>\n\n        <p style=\"font-size: 14px; color: #666666; margin-top: 30px;\">\n          Thank you,<br>\n          Automated Compliance Agent\n        </p>\n      </td>\n    </tr>\n  </table>\n</body>\n</html>\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        528,
+        208
+      ],
+      "id": "7a8ffac9-c13d-4d15-8901-fff657166a81",
+      "name": "Notify IT License Revoked",
+      "webhookId": "b7fb5288-9ab5-46e7-b4fd-3aeb69ccd86a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BPJt8PX4WmUFiMyH",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "subject": "=IA Agent - Deactivated AD Account - {{ $('Check AD Active').item.json['employee name'] }} (ID:{{ $json['employee id'] }})",
+        "message": "=<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"UTF-8\">\n  <title>AD Account Deactivation Notice</title>\n</head>\n<body style=\"font-family: Arial, sans-serif; background-color: #f2f4f7; padding: 40px;\">\n  <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width: 600px; margin: auto; background-color: #ffffff; border: 1px solid #dcdcdc; border-radius: 8px;\">\n    <tr>\n      <td style=\"padding: 30px;\">\n        <h2 style=\"color: #1a1a1a; margin-bottom: 10px;\">⚠️ AD Account Deactivation</h2>\n        <p style=\"font-size: 16px; color: #333333;\">\n          Our records indicate that the following former employee still had an <strong>active Active Directory (AD) account</strong> after separation. The AI Agent has taken corrective action and deactivated the account in the IT Asset Management System.\n        </p>\n\n        <table cellpadding=\"6\" cellspacing=\"0\" style=\"font-size: 16px; margin-top: 20px; color: #333;\">\n          <tr>\n            <td style=\"font-weight: bold;\">Employee Name:</td>\n            <td>{{ $('Check AD Active').item.json['employee name'] }}</td>\n          </tr>\n          <tr>\n            <td style=\"font-weight: bold;\">Employee ID:</td>\n            <td>{{ $('Check AD Active').item.json['employee id'] }}</td>\n          </tr>\n          <tr>\n            <td style=\"font-weight: bold;\">Separation Date:</td>\n            <td>{{ $('Check AD Active').item.json['Separation Date'] }}</td>\n          </tr>\n          <tr>\n            <td style=\"font-weight: bold;\">AD Account Status:</td>\n            <td> <span style=\"color: #d9534f;\">From “active” to “deactivated”</span></td>\n          </tr>\n        </table>\n\n        <p style=\"font-size: 15px; color: #555555; margin-top: 30px;\">\n          This account posed a <strong>cybersecurity and audit risk</strong>. The incident has been logged in the IT Asset Management System and no further action is required unless follow-up is initiated by the audit or security team.\n        </p>\n\n        <p style=\"font-size: 14px; color: #666666; margin-top: 30px;\">\n          Thank you,<br>\n          Automated Compliance Agent\n        </p>\n      </td>\n    </tr>\n  </table>\n</body>\n</html>\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        528,
+        400
+      ],
+      "id": "a7bfb975-f52e-400e-811c-50aab9673f75",
+      "name": "Notify IT AD Account Deactivated",
+      "webhookId": "0bb186c5-bc3b-4562-8fff-0eeb5e41e919",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BPJt8PX4WmUFiMyH",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -688,
+        208
+      ],
+      "id": "97536c3f-0322-49fa-8bea-39eed73532fd",
+      "name": "‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "content": "**Audit & Cybersecurity Analysis** \n1) Scans the IT Asset Manager System \n2) Identifies if former employees haven't return their equipment, \n    have active software licenses, or active AD accounts\n",
+        "height": 704,
+        "width": 688
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -544,
+        -128
+      ],
+      "typeVersion": 1,
+      "id": "fa79ee06-1b0c-4291-84f7-444d85338450",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "**Revoke Access**\nThe AI Agent  takes corrective action and revokes access in the IT Asset Management System.",
+        "height": 704,
+        "width": 224
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        192,
+        -128
+      ],
+      "typeVersion": 1,
+      "id": "516bb220-7bc8-48f5-b056-dc9aca0b3c3a",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "**Email Notifications**\nNotifies IT Department of corrective actions taken by the Automation. Or if Employees have not returned equipment.",
+        "height": 704,
+        "width": 304
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        464,
+        -128
+      ],
+      "typeVersion": 1,
+      "id": "028c2800-5ea2-4c36-92e1-3dbd5e2b29f7",
+      "name": "Sticky Note2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Check Equipment Returned": {
+      "main": [
+        [
+          {
+            "node": "Notify IT Equipment Missing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check License Active": {
+      "main": [
+        [
+          {
+            "node": "Update License Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check AD Active": {
+      "main": [
+        [
+          {
+            "node": "Update AD Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter by Separation Date": {
+      "main": [
+        [
+          {
+            "node": "Check Equipment Returned",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check License Active",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check AD Active",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read IT Asset Management Database": {
+      "main": [
+        [
+          {
+            "node": "Filter by Separation Date",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update License Status": {
+      "main": [
+        [
+          {
+            "node": "Notify IT License Revoked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update AD Status": {
+      "main": [
+        [
+          {
+            "node": "Notify IT AD Account Deactivated",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Read IT Asset Management Database",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "0645b920-252d-4ce8-9dd5-cc07980b535a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5fdb1bcecbfc9c967f140a9373ec2646ba5fcb5bf5aea75e2d7bb0a12c204bcf"
+  },
+  "id": "55ULIyfTwKGlMT4g",
+  "tags": []
+}
