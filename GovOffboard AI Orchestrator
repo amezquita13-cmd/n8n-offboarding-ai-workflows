@@ -1,0 +1,696 @@
+{
+  "name": "GovOffboard AI Orchestrator",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert HR analyst. Analyze this exit interview:\n\n**Employee:** {{ $json.employeeName }} - {{ $json.position }} ({{ $json.department }})\n**Manager:** {{ $json.manager }}\n**Last Day:** {{ $json.lastWorkingDay}}\n**Reason:** {{ $json.resignationReason }}\n**New Employer:** {{ $json.newEmployer }}\n\n**Ratings:**\n- Overall Satisfaction: {{ $json.overallSatisfaction }}/5\n- Manager: {{ $json.managerRating }}/5\n- Environment: {{ $json.workEnvironmentRating }}/5\n- Compensation Fair: {{ $json.compensationFair }}\n- Career Growth: {{ $json.careerGrowth }}\n- Would Recommend: {{ $json.wouldRecommend }}\n- Willing to Return: {{ $json.willingToReturn }}\n\n**Feedback:**\nWorked Well: {{ $json.whatWorkedWell }}\nImprovements: {{ $json.improvementAreas }}\nLeaving Reason: {{ $json.reasonForLeaving }}\nAdditional: {{ $json.additionalFeedback }}\n\nProvide JSON analysis:\n{\n  \"retentionAnalysis\": {\"flightRisk\": \"voluntary|pushout|retirement\", \"primaryReason\": \"compensation|career|management|culture\", \"preventable\": true|false, \"preventabilityScore\": 0-100, \"reasoning\": \"\"},\n  \"sentimentAnalysis\": {\"overallSentiment\": \"positive|neutral|negative\", \"sentimentScore\": 0-100, \"keyEmotions\": [], \"toneDescription\": \"\"},\n  \"managerPerformance\": {\"managerIssue\": true|false, \"managementConcerns\": [], \"managerActionRequired\": true|false, \"managerCoaching\": \"\"},\n  \"departmentInsights\": {\"departmentIssues\": [], \"culturalConcerns\": [], \"processImprovements\": [], \"teamImpact\": \"\"},\n  \"compensationInsights\": {\"compensationIssue\": true|false, \"marketCompetitiveness\": \"below|at|above\", \"benefitsAdequate\": true|false, \"recommendedAdjustment\": \"\"},\n  \"retentionRecommendations\": [{\"recommendation\": \"\", \"priority\": \"critical|high|medium\", \"targetAudience\": \"\", \"expectedImpact\": \"\"}],\n  \"boomerangPotential\": {\"likelyToReturn\": true|false, \"returnProbability\": 0-100, \"rehireRecommendation\": \"strongly_recommend|recommend|neutral\", \"rehireNotes\": \"\"},\n  \"knowledgeTransferRisk\": {\"criticalKnowledgeRisk\": \"low|medium|high\", \"documentationStatus\": \"excellent|good|poor\", \"transferComplexity\": \"simple|moderate|complex\", \"transferPlan\": []},\n  \"competitorIntelligence\": {\"competitorMoving\": true|false, \"competitorName\": \"\", \"competitorAdvantages\": [], \"competitiveThreat\": \"low|medium|high\"},\n  \"redFlags\": {\"hasRedFlags\": true|false, \"flaggedIssues\": [], \"requiresInvestigation\": true|false, \"urgency\": \"immediate|high|low\", \"escalationRequired\": true|false},\n  \"actionItems\": [{\"action\": \"\", \"owner\": \"\", \"deadline\": \"\", \"priority\": \"critical|high|medium\"}],\n  \"executiveSummary\": \"\",\n  \"hrPriority\": 1-5\n}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an expert HR analyst specializing in employee retention and organizational development."
+        }
+      },
+      "id": "f77973d3-6ad1-4186-814a-929953f9e418",
+      "name": "AI Exit Interview Analysis",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        912,
+        96
+      ],
+      "typeVersion": 1.6
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "aiAnalysis",
+              "name": "aiAnalysis",
+              "type": "string",
+              "value": "={{ $json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b6ee5577-d7dc-49d7-926f-14b05a705cca",
+      "name": "Extract AI Analysis",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1296,
+        96
+      ],
+      "typeVersion": 3.3
+    },
+    {
+      "parameters": {
+        "jsCode": "const offboardingData = $input.first().json;\nconst aiAnalysisRaw = offboardingData.aiAnalysis;\n\nlet aiAnalysis;\ntry {\n  aiAnalysis = JSON.parse(aiAnalysisRaw);\n} catch (e) {\n  aiAnalysis = {\n    retentionAnalysis: {flightRisk: 'voluntary', primaryReason: 'personal', preventable: false, preventabilityScore: 30, reasoning: 'Personal reasons'},\n    sentimentAnalysis: {overallSentiment: 'neutral', sentimentScore: 50, keyEmotions: ['professional'], toneDescription: 'Professional'},\n    managerPerformance: {managerIssue: false, managementConcerns: [], managerActionRequired: false, managerCoaching: 'None'},\n    departmentInsights: {departmentIssues: [], culturalConcerns: [], processImprovements: [], teamImpact: 'Minimal'},\n    compensationInsights: {compensationIssue: false, marketCompetitiveness: 'at', benefitsAdequate: true, recommendedAdjustment: 'None'},\n    retentionRecommendations: [],\n    boomerangPotential: {likelyToReturn: true, returnProbability: 50, rehireRecommendation: 'recommend', rehireNotes: 'Good performer'},\n    knowledgeTransferRisk: {criticalKnowledgeRisk: 'medium', documentationStatus: 'good', transferComplexity: 'moderate', transferPlan: ['Document processes']},\n    competitorIntelligence: {competitorMoving: false, competitorName: 'Unknown', competitorAdvantages: [], competitiveThreat: 'low'},\n    redFlags: {hasRedFlags: false, flaggedIssues: [], requiresInvestigation: false, urgency: 'low', escalationRequired: false},\n    actionItems: [],\n    executiveSummary: 'Standard voluntary departure.',\n    hrPriority: 3\n  };\n}\n\nconst rawDate = (offboardingData.lastWorkingDay || '').trim();\nconst [month, day, year] = rawDate.split('/');\nconst lastDay = new Date(Number(year), Number(month) - 1, Number(day));\nconst today = new Date();\nconst daysUntilLastDay = Math.ceil((lastDay - today) / (1000 * 60 * 60 * 24));\n\nconst equipmentList = [];\nif (offboardingData.hasLaptop === 'yes') equipmentList.push('Laptop: ' + offboardingData.laptopSerialNumber);\nif (offboardingData.hasMobile === 'yes') equipmentList.push('Mobile: ' + offboardingData.mobileNumber);\nif (offboardingData.hasKeyCard === 'yes') equipmentList.push('Key Card');\nif (offboardingData.hasCreditCard === 'yes') equipmentList.push('Corporate Card');\nif (offboardingData.otherEquipment) equipmentList.push('Other: ' + offboardingData.otherEquipment);\n\nreturn {\n  json: {\n    ...offboardingData,\n    daysUntilLastDay: daysUntilLastDay,\n    equipmentList: equipmentList,\n    equipmentCount: equipmentList.length,\n    flightRisk: aiAnalysis.retentionAnalysis.flightRisk,\n    primaryReason: aiAnalysis.retentionAnalysis.primaryReason,\n    preventable: aiAnalysis.retentionAnalysis.preventable,\n    preventabilityScore: aiAnalysis.retentionAnalysis.preventabilityScore,\n    retentionReasoning: aiAnalysis.retentionAnalysis.reasoning,\n    overallSentiment: aiAnalysis.sentimentAnalysis.overallSentiment,\n    sentimentScore: aiAnalysis.sentimentAnalysis.sentimentScore,\n    keyEmotions: aiAnalysis.sentimentAnalysis.keyEmotions,\n    toneDescription: aiAnalysis.sentimentAnalysis.toneDescription,\n    managerIssue: aiAnalysis.managerPerformance.managerIssue,\n    managementConcerns: aiAnalysis.managerPerformance.managementConcerns,\n    managerActionRequired: aiAnalysis.managerPerformance.managerActionRequired,\n    managerCoaching: aiAnalysis.managerPerformance.managerCoaching,\n    departmentIssues: aiAnalysis.departmentInsights.departmentIssues,\n    culturalConcerns: aiAnalysis.departmentInsights.culturalConcerns,\n    processImprovements: aiAnalysis.departmentInsights.processImprovements,\n    teamImpact: aiAnalysis.departmentInsights.teamImpact,\n    compensationIssue: aiAnalysis.compensationInsights.compensationIssue,\n    marketCompetitiveness: aiAnalysis.compensationInsights.marketCompetitiveness,\n    benefitsAdequate: aiAnalysis.compensationInsights.benefitsAdequate,\n    salaryRecommendation: aiAnalysis.compensationInsights.recommendedAdjustment,\n    retentionRecommendations: aiAnalysis.retentionRecommendations,\n    likelyToReturn: aiAnalysis.boomerangPotential.likelyToReturn,\n    returnProbability: aiAnalysis.boomerangPotential.returnProbability,\n    rehireRecommendation: aiAnalysis.boomerangPotential.rehireRecommendation,\n    rehireNotes: aiAnalysis.boomerangPotential.rehireNotes,\n    knowledgeRisk: aiAnalysis.knowledgeTransferRisk.criticalKnowledgeRisk,\n    documentationStatus: aiAnalysis.knowledgeTransferRisk.documentationStatus,\n    transferComplexity: aiAnalysis.knowledgeTransferRisk.transferComplexity,\n    transferPlan: aiAnalysis.knowledgeTransferRisk.transferPlan,\n    movingToCompetitor: aiAnalysis.competitorIntelligence.competitorMoving,\n    competitorName: aiAnalysis.competitorIntelligence.competitorName,\n    competitorAdvantages: aiAnalysis.competitorIntelligence.competitorAdvantages,\n    competitiveThreat: aiAnalysis.competitorIntelligence.competitiveThreat,\n    hasRedFlags: aiAnalysis.redFlags.hasRedFlags,\n    flaggedIssues: aiAnalysis.redFlags.flaggedIssues,\n    requiresInvestigation: aiAnalysis.redFlags.requiresInvestigation,\n    flagUrgency: aiAnalysis.redFlags.urgency,\n    escalationRequired: aiAnalysis.redFlags.escalationRequired,\n    actionItems: aiAnalysis.actionItems,\n    executiveSummary: aiAnalysis.executiveSummary,\n    hrPriority: aiAnalysis.hrPriority\n  }\n};"
+      },
+      "id": "00320a81-c256-456b-9059-d405e06bcd75",
+      "name": "Merge Exit Analysis",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1584,
+        96
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Jotform Trigger').item.json['Employee Email'] }}",
+        "subject": "=Offboarding Checklist - Equipment & Access",
+        "message": "=<div style=\"background-color: #f9fafc; font-family: 'Segoe UI', Roboto, Arial, sans-serif; color: #333; padding: 30px;\">\n  <div style=\"max-width: 700px; margin: auto; background: #fff; padding: 30px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);\">\n\n    <h2 style=\"color: #2a7ae4; margin-top: 0;\">👋 Hi {{ $('Jotform Trigger').item.json['Employee Name'] }},</h2>\n\n    <p>Thank you for your service to the team. Below is your personalized <strong>offboarding checklist</strong> to guide your transition.</p>\n\n    <!-- LAST WORKING DAY -->\n    <div style=\"margin-top: 30px;\">\n      <h3 style=\"color: #2a7ae4; border-bottom: 1px solid #eee; padding-bottom: 5px;\">📅 Last Working Day</h3>\n      <p><strong>{{ $('Parse Offboarding Data').item.json.lastWorkingDay }}</strong></p>\n    </div>\n\n    <!-- EQUIPMENT RETURN -->\n    <div style=\"margin-top: 30px;\">\n      <h3 style=\"color: #2a7ae4; border-bottom: 1px solid #eee; padding-bottom: 5px;\">📦 Equipment to Return</h3>\n      <p><strong>Return By:</strong> {{ $('Parse Offboarding Data').item.json.lastWorkingDay }}<br>\n      <strong>Ship To:</strong> IT Department, 1400 Independence Ave, Washington DC, 20250</p>\n    </div>\n\n    <!-- ACCESS DEACTIVATION -->\n    <div style=\"margin-top: 30px;\">\n      <h3 style=\"color: #2a7ae4; border-bottom: 1px solid #eee; padding-bottom: 5px;\">🔑 Access Deactivation</h3>\n      <p>All access will be automatically revoked on <strong>{{ $('Parse Offboarding Data').item.json.lastWorkingDay }}</strong>:</p>\n      <ul>\n        <li>Email account</li>\n        <li>Company systems</li>\n        <li>Building access</li>\n        <li>VPN</li>\n      </ul>\n    </div>\n\n    <!-- KNOWLEDGE TRANSFER -->\n    <div style=\"margin-top: 30px;\">\n      <h3 style=\"color: #2a7ae4; border-bottom: 1px solid #eee; padding-bottom: 5px;\">📄 Knowledge Transfer</h3>\n      <p>\n        Please coordinate with: <br>\n        <strong>{{ $('Jotform Trigger').item.json['Replacement Employee Name'] }}</strong> \n        (<a href=\"mailto:{{ $('Jotform Trigger').item.json['Replacement Employee Email'] }}\">{{ $('Jotform Trigger').item.json['Replacement Employee Email'] }}</a>)\n      </p>\n      <p>Ensure the following:</p>\n      <ul>\n        <li>Project documentation updated</li>\n        <li>Passwords transferred to manager</li>\n        <li>Critical contacts documented</li>\n        <li>Ongoing work status documented</li>\n      </ul>\n    </div>\n\n    <!-- FINAL PAYCHECK -->\n    <div style=\"margin-top: 30px;\">\n      <h3 style=\"color: #2a7ae4; border-bottom: 1px solid #eee; padding-bottom: 5px;\">💰 Final Paycheck</h3>\n      <ul>\n        <li><strong>Date:</strong> {{ $('Parse Offboarding Data').item.json.lastWorkingDay }}</li>\n        <li>Unused PTO: Included</li>\n        <li>COBRA Info: Mailed within 14 days</li>\n        <li>401(k) Rollover: Separate email will be sent</li>\n      </ul>\n    </div>\n\n    <!-- BEFORE LAST DAY -->\n    <div style=\"margin-top: 30px;\">\n      <h3 style=\"color: #2a7ae4; border-bottom: 1px solid #eee; padding-bottom: 5px;\">📧 Before Your Last Day</h3>\n      <ol>\n        <li>Return all equipment</li>\n        <li>Forward personal emails</li>\n        <li>Download personal files</li>\n        <li>Complete knowledge transfer</li>\n      </ol>\n    </div>\n\n    <!-- QUESTIONS -->\n    <div style=\"margin-top: 30px;\">\n      <p>Questions? Reach out to <a href=\"mailto:hr@usda.gov\">hr@usda.gov</a></p>\n    </div>\n\n    <!-- GOODBYE MESSAGE -->\n    <div style=\"margin-top: 30px; font-weight: bold;\">\n      {{ $json.willingToReturn === 'Yes' ? '💼 We hope to work together again someday!' : '🌟 Best wishes in your next role!' }}\n    </div>\n\n    <hr style=\"margin: 40px 0; border: none; border-top: 1px solid #eee;\">\n\n    <p style=\"color: #999;\">— HR Team</p>\n  </div>\n</div>\n",
+        "options": {}
+      },
+      "id": "7a48ebe1-7c0b-474a-b7c1-21aa6f8dab1d",
+      "name": "Send Employee Checklist",
+      "type": "n8n-nodes-base.gmail",
+      "position": [
+        2048,
+        752
+      ],
+      "webhookId": "3fb6d9a9-e573-4a90-90bd-79b7bcae75f8",
+      "typeVersion": 2.1,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BPJt8PX4WmUFiMyH",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Jotform Trigger').item.json['Manager Email'] }}",
+        "subject": "=IT Offboarding: {{ $('Jotform Trigger').item.json['Employee Name'] }} - {{ $('Parse Offboarding Data').item.json.lastWorkingDay }}",
+        "message": "=<div style=\"background-color: #f9fafc; font-family: 'Segoe UI', Roboto, Arial, sans-serif; color: #333; padding: 30px;\">\n  <div style=\"max-width: 700px; margin: auto; background: #fff; padding: 30px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);\">\n\n    <h2 style=\"color: #2a7ae4; margin-top: 0;\">🛠 IT Offboarding Request</h2>\n\n    <!-- EMPLOYEE DETAILS -->\n    <div style=\"margin-top: 20px;\">\n      <h3 style=\"color: #2a7ae4; border-bottom: 1px solid #eee; padding-bottom: 5px;\">👤 Employee Info</h3>\n      <table style=\"width: 100%; border-collapse: collapse; margin-top: 10px;\">\n        <tr>\n          <td style=\"padding: 8px; background-color: #f0f4f8;\"><strong>Name:</strong></td>\n          <td style=\"padding: 8px;\">{{ $('Parse Offboarding Data').item.json.employeeName }}</td>\n        </tr>\n        <tr>\n          <td style=\"padding: 8px; background-color: #f0f4f8;\"><strong>Employee ID:</strong></td>\n          <td style=\"padding: 8px;\">{{ $('Parse Offboarding Data').item.json.employeeId }}</td>\n        </tr>\n        <tr>\n          <td style=\"padding: 8px; background-color: #f0f4f8;\"><strong>Email:</strong></td>\n          <td style=\"padding: 8px;\">{{ $('Parse Offboarding Data').item.json.employeeEmail }}</td>\n        </tr>\n        <tr>\n          <td style=\"padding: 8px; background-color: #f0f4f8;\"><strong>Department:</strong></td>\n          <td style=\"padding: 8px;\">{{ $('Parse Offboarding Data').item.json.department }}</td>\n        </tr>\n        <tr>\n          <td style=\"padding: 8px; background-color: #f0f4f8;\"><strong>Last Day:</strong></td>\n          <td style=\"padding: 8px;\">{{ $('Parse Offboarding Data').item.json.lastWorkingDay }}</td>\n        </tr>\n<tr>\n  <td style=\"padding: 8px; background-color: #f0f4f8;\"><strong>JIRA Ticket:</strong></td>\n  <td style=\"padding: 8px;\">\n    <a href=\"https://amezquita.atlassian.net/browse/{{ $('IT JIRA Ticket').item.json.key }}\" target=\"_blank\" style=\"color: #2a7ae4; text-decoration: none;\">\n      {{ $('IT JIRA Ticket').item.json.id }}\n    </a>\n  </td>\n</tr>\n      </table>\n    </div>\n\n    <!-- ACCESS TO REVOKE -->\n    <div style=\"margin-top: 30px;\">\n      <h3 style=\"color: #2a7ae4; border-bottom: 1px solid #eee; padding-bottom: 5px;\">🔒 Access to Revoke on {{ $('Parse Offboarding Data').item.json.lastWorkingDay }}</h3>\n      <ul>\n        <li>Email account ({{ $('Parse Offboarding Data').item.json.employeeEmail }})</li>\n        <li>All company systems</li>\n        <li>VPN access</li>\n        <li>Building access card</li>\n        <li>Any admin privileges</li>\n      </ul>\n    </div>\n\n    <!-- EQUIPMENT -->\n    <div style=\"margin-top: 30px;\">\n      <h3 style=\"color: #2a7ae4; border-bottom: 1px solid #eee; padding-bottom: 5px;\">📦 Equipment to Recover</h3>\n      <p>\n        {{ $json.equipmentList.length > 0 ? $json.equipmentList.map((item, i) => (i + 1) + '. ' + item).join('<br>') : 'No equipment listed' }}\n      </p>\n    </div>\n\n    <!-- EMAIL FORWARDING -->\n    <div style=\"margin-top: 30px;\">\n      <h3 style=\"color: #2a7ae4; border-bottom: 1px solid #eee; padding-bottom: 5px;\">📧 Email Forwarding</h3>\n      <p>\n        Forward to: <strong>{{ $('Jotform Trigger').item.json['Manager Name'] }}</strong> \n        (<a href=\"mailto:{{ $('Jotform Trigger').item.json['Manager Email'] }}\">{{ $('Jotform Trigger').item.json['Manager Email'] }}</a>)<br>\n        <strong>Duration:</strong> 30 days\n      </p>\n    </div>\n\n    <!-- DATA TRANSFER -->\n    <div style=\"margin-top: 30px;\">\n      <h3 style=\"color: #2a7ae4; border-bottom: 1px solid #eee; padding-bottom: 5px;\">💾 Data Transfer</h3>\n      <ul>\n        <li>Backup employee files: {{ $('Jotform Trigger').item.json['Documentation Location'] }}</li>\n        <li>Transfer to: {{ $('Parse Offboarding Data').item.json.replacementName }}</li>\n      </ul>\n    </div>\n\n    <!-- CHECKLIST -->\n    <div style=\"margin-top: 30px;\">\n      <h3 style=\"color: #2a7ae4; border-bottom: 1px solid #eee; padding-bottom: 5px;\">📋 IT Checklist</h3>\n      <ul style=\"list-style: none; padding-left: 0;\">\n        <li>☐ Revoke all system access</li>\n        <li>☐ Disable email account</li>\n        <li>☐ Forward emails to manager</li>\n        <li>☐ Backup user files</li>\n        <li>☐ Transfer critical data</li>\n        <li>☐ Deactivate VPN</li>\n        <li>☐ Disable badge access</li>\n        <li>☐ Confirm equipment return</li>\n        <li>☐ Remove from distribution lists</li>\n        <li>☐ Update org chart systems</li>\n      </ul>\n    </div>\n\n    <!-- URGENCY ALERT -->\n    {{ $json.daysUntilLastDay < 7 ? '<p style=\"color: red; font-weight: bold; margin-top: 20px;\">⚠️ URGENT - Less than 1 week!</p>' : '' }}\n\n    <!-- FOOTER -->\n    <p style=\"margin-top: 30px;\">Schedule access revocation for <strong>EOD {{ $('Parse Offboarding Data').item.json.lastWorkingDay }}</strong></p>\n\n    <hr style=\"margin: 40px 0; border: none; border-top: 1px solid #eee;\">\n\n    <p style=\"color: #999;\">— HR Team</p>\n  </div>\n</div>\n",
+        "options": {}
+      },
+      "id": "c79627e6-5919-4139-bbcc-2530c2936a5f",
+      "name": "Send IT Offboarding",
+      "type": "n8n-nodes-base.gmail",
+      "position": [
+        2048,
+        544
+      ],
+      "webhookId": "c20e2de9-e7ce-4f23-99f2-38e69873006a",
+      "typeVersion": 2.1,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BPJt8PX4WmUFiMyH",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1HdRk4Nrv37pYz6wHrYv-9PHXnn3dyoHkAGMqjnkz4DU",
+          "mode": "list",
+          "cachedResultName": "Employees Offboarding",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HdRk4Nrv37pYz6wHrYv-9PHXnn3dyoHkAGMqjnkz4DU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HdRk4Nrv37pYz6wHrYv-9PHXnn3dyoHkAGMqjnkz4DU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "employeeId": "={{ $('Parse Offboarding Data').item.json.employeeId }}",
+            "Employee Name": "={{ $('Parse Offboarding Data').item.json.employeeName }}",
+            "Separation Date": "={{ $('Parse Offboarding Data').item.json.lastWorkingDay }}",
+            "IT JIRA Ticket": "={{ $('IT JIRA Ticket').item.json.id }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "employeeId",
+              "displayName": "employeeId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Employee Name",
+              "displayName": "Employee Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Separation Date",
+              "displayName": "Separation Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "IT JIRA Ticket",
+              "displayName": "IT JIRA Ticket",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Access Status",
+              "displayName": "Access Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "6a771cfe-3e4e-470b-bf4f-669700e8b692",
+      "name": "Log to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        2624,
+        656
+      ],
+      "typeVersion": 4.4,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "MTsTTC4nfkzzk4dD",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "📩 **TRIGGER - Exit Survey**\nCaptures exit interview data\nvia Jotform Exit Survey.\n",
+        "height": 272
+      },
+      "id": "45204d92-042c-4c99-83c1-c3bc3a8d6d14",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        320,
+        0
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "🧾 **PARSE**\nNormalizes all\noffboarding data",
+        "height": 240
+      },
+      "id": "176a4ed1-3673-4475-bc6b-efa26baf4bf9",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        592,
+        0
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "🤖 **AI ANALYSIS**\nAnalyzes exit interview\nfor retention insights,\nred flags, and trends",
+        "height": 480,
+        "width": 304
+      },
+      "id": "10c9e97d-9878-4073-b192-188d7f5c00a0",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        880,
+        0
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "🔗 **EXTRACT**\nExtracts structured\nJSON from AI",
+        "height": 240
+      },
+      "id": "24a2b113-e297-44f0-8c82-f95551c960b3",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1232,
+        0
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "🧩 **MERGE**\nCombines AI insights\nwith offboarding data\nand calculates metrics",
+        "height": 240
+      },
+      "id": "43be8d61-aea1-42eb-ad87-b006b4d1df4d",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1504,
+        0
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "📧 **NOTIFICATIONS**\nSends automated emails to:\n• Employee (checklist)\n• Manager (action items)\n• IT (access revocation)\n• HR (alerts if red flags)",
+        "height": 944,
+        "width": 320
+      },
+      "id": "2abb345a-682c-4ddf-b47c-8a418083edca",
+      "name": "Sticky Note6",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1936,
+        0
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "📊 **LOGGING**\nComplete audit trail\nwith AI insights for\nretention analytics",
+        "height": 288,
+        "width": 208
+      },
+      "id": "7512eb89-87f2-4260-a10c-6ae05fce3a19",
+      "name": "Sticky Note7",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2560,
+        544
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "id": "bc6a560b-de4a-4fd7-9aaf-b6959db34a1d",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "position": [
+        944,
+        336
+      ],
+      "typeVersion": 1.2,
+      "credentials": {
+        "openAiApi": {
+          "id": "o3HTnUJ36VZpiTFm",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Parse Offboarding Data').item.json.managerEmail }}",
+        "subject": "=Action Required: Offboarding - {{ $('Parse Offboarding Data').item.json.employeeName }}",
+        "message": "=<div style=\"background-color: #f9fafc; font-family: 'Segoe UI', Roboto, Arial, sans-serif; color: #333; padding: 30px;\">\n  <div style=\"max-width: 700px; margin: auto; background: #fff; padding: 30px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);\">\n\n    <h2 style=\"color: #2a7ae4; margin-top: 0;\">👋 Hello {{ $('Parse Offboarding Data').item.json.manager }},</h2>\n    <p><strong>{{ $('Parse Offboarding Data').item.json.employeeName }}</strong> is offboarding. Please review the details and take the necessary actions.</p>\n\n    <!-- EMPLOYEE DETAILS -->\n    <div style=\"margin-top: 30px;\">\n      <h3 style=\"color: #2a7ae4; border-bottom: 1px solid #eee; padding-bottom: 5px;\">👤 Employee Details</h3>\n      <table style=\"width: 100%; border-collapse: collapse; margin-top: 10px;\">\n        <tr>\n          <td style=\"padding: 8px; background-color: #f0f4f8;\"><strong>Name:</strong></td>\n          <td style=\"padding: 8px;\">{{ $('Parse Offboarding Data').item.json.employeeName }}</td>\n        </tr>\n        <tr>\n          <td style=\"padding: 8px; background-color: #f0f4f8;\"><strong>Last Working Day:</strong></td>\n          <td style=\"padding: 8px;\">{{ $('Parse Offboarding Data').item.json.lastWorkingDay }}</td>\n        </tr>\n        <tr>\n          <td style=\"padding: 8px; background-color: #f0f4f8;\"><strong>Reason:</strong></td>\n          <td style=\"padding: 8px;\">{{ $json.retentionReasoning }}</td>\n        </tr>\n      </table>\n    </div>\n\n    <!-- AI INSIGHTS -->\n    <div style=\"margin-top: 30px;\">\n      <h3 style=\"color: #2a7ae4; border-bottom: 1px solid #eee; padding-bottom: 5px;\">🤖 AI Insights</h3>\n      <p>{{ $json.executiveSummary }}</p>\n      <ul>\n        <li><strong>Preventability:</strong> {{ $json.preventable ? 'YES (' + $json.preventabilityScore + '%)' : 'NO' }}</li>\n        <li><strong>Primary Reason:</strong> {{ $json.primaryReason.replace('_', ' ') }}</li>\n        {{ $json.managerIssue ? '<li><strong>⚠️ Management Feedback:</strong> ' + $json.managementConcerns.join(', ') + ' <br><em>HR will follow up.</em></li>' : '' }}\n      </ul>\n    </div>\n\n    <!-- RATINGS -->\n    <div style=\"margin-top: 30px;\">\n      <h3 style=\"color: #2a7ae4; border-bottom: 1px solid #eee; padding-bottom: 5px;\">⭐ Ratings</h3>\n      <ul>\n        <li><strong>Satisfaction:</strong> {{ $('Parse Offboarding Data').item.json.overallSatisfaction }}/5</li>\n        <li><strong>Manager Rating:</strong> {{ $('Parse Offboarding Data').item.json.managerRating }}/5</li>\n        <li><strong>Environment:</strong> {{ $('Parse Offboarding Data').item.json.workEnvironmentRating }}/5</li>\n      </ul>\n    </div>\n\n    <!-- ACTION ITEMS -->\n    <div style=\"margin-top: 30px;\">\n      <h3 style=\"color: #2a7ae4; border-bottom: 1px solid #eee; padding-bottom: 5px;\">📋 Action Items</h3>\n      <ol>\n        <li>\n          <strong>Knowledge Transfer</strong> ({{ $json.knowledgeRisk.toUpperCase() }} RISK)<br>\n          Complexity: {{ $json.transferComplexity }}<br>\n          Replacement: {{ $('Parse Offboarding Data').item.json.replacementName }}<br>\n          <strong>Plan:</strong>\n          <ul>\n            {{ $json.transferPlan.map((step, i) => '<li>' + (i + 1) + '. ' + step + '</li>').join('') }}\n          </ul>\n        </li>\n        <li><strong>Critical Projects:</strong> {{ $('Parse Offboarding Data').item.json.criticalProjects }}</li>\n        <li><strong>Documentation Location:</strong> {{ $('Parse Offboarding Data').item.json.documentationLocation || 'TBD' }}</li>\n        <li><strong>Key Contacts:</strong> {{ $('Parse Offboarding Data').item.json.keyContacts }}</li>\n        <li>\n          <strong>Schedule Transfer Sessions</strong><br>\n          Deadline: {{ $('Parse Offboarding Data').item.json.lastWorkingDay }}<br>\n          {{ $json.daysUntilLastDay < 10 ? '<span style=\"color: red;\"><strong>⚠️ URGENT - Limited time!</strong></span>' : '' }}\n        </li>\n        <li><strong>Team Communication:</strong> Announce departure and transition plan</li>\n        <li><strong>Access Review:</strong> Confirm all shared passwords documented</li>\n      </ol>\n    </div>\n\n    <!-- COMPENSATION -->\n    {{ $json.compensationIssue ? '<div style=\"margin-top: 30px; padding: 15px; background: #fff5f5; border-left: 5px solid #e53935;\"><strong>💰 Compensation Concern:</strong> Exit interview indicated compensation concerns. Consider for retention.</div>' : '' }}\n\n    <!-- RECOMMENDATIONS -->\n    <div style=\"margin-top: 30px;\">\n      <h3 style=\"color: #2a7ae4; border-bottom: 1px solid #eee; padding-bottom: 5px;\">🔁 Retention Recommendations</h3>\n      <ul>\n        {{ $json.retentionRecommendations.slice(0, 3).map((rec, i) => '<li>' + (i + 1) + '. ' + rec.recommendation + ' (' + rec.priority + ')</li>').join('') }}\n      </ul>\n    </div>\n\n    <!-- BOOMERANG -->\n    <div style=\"margin-top: 30px;\">\n      <h3 style=\"color: #2a7ae4;\">🔄 Boomerang Potential</h3>\n      <p>\n        <strong>Return Probability:</strong> {{ $json.returnProbability }}%<br>\n        {{ $json.likelyToReturn ? '✅ This employee may return — keep the door open!' : '' }}\n      </p>\n    </div>\n\n    <hr style=\"margin: 40px 0; border: none; border-top: 1px solid #eee;\">\n\n    <p>Contact HR with any questions.</p>\n    <p style=\"color: #999;\">— HR Team</p>\n\n  </div>\n</div>\n",
+        "options": {}
+      },
+      "id": "8b36c3f2-6c77-4208-83cd-54fdff423f4d",
+      "name": "Send Manager Action Items",
+      "type": "n8n-nodes-base.gmail",
+      "position": [
+        2048,
+        336
+      ],
+      "webhookId": "0bfa96a9-8164-46ee-bfc4-65db8c2de9a3",
+      "typeVersion": 2.1,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BPJt8PX4WmUFiMyH",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const formData = $input.first().json;\n\nreturn {\n  json: {\n    offboardingId: formData.submissionID || 'OFF-' + Date.now(),\n    submissionDate: new Date().toISOString(),\n    employeeName: formData[\"Employee Name\"],\n    employeeEmail: formData[\"Employee Email\"],\n    employeeId: formData[\"Employee ID\"],\n    department: formData[\"Department\"],\n    position: formData[\"Position\"],\n    manager: formData[\"Manager Name\"],\n    managerEmail: formData[\"Manager Email\"],\n   lastWorkingDay: (() => {\n  const date = new Date(formData[\"Last Working Day\"].trim());\n  const month = date.getMonth() + 1;\n  const day = date.getDate();\n  const year = date.getFullYear();\n  return `${month}/${day}/${year}`;\n})(),\n    resignationReason: formData[\"Reason for Resignation\"],\n    newEmployer: formData[\"New Employer\"] || 'Not disclosed',\n    willingToReturn: formData[\"Willing to Return?\"],\n    overallSatisfaction: formData[\"Overall Satisfaction\"],\n    managerRating: formData[\"Manager Relationship Rating\"],\n    workEnvironmentRating: formData[\"Work Environment Rating\"],\n    compensationFair: formData[\"Was Compensation Fair?\"],\n    careerGrowth: formData[\"Career Growth Opportunities\"],\n    wouldRecommend: formData[\"Would You Recommend This Company?\"],\n    whatWorkedWell: formData[\"What worked well during your employment?\"],\n    improvementAreas: formData[\"Areas for improvement?\"],\n    reasonForLeaving: formData[\"Reason for leaving?\"],\n    additionalFeedback: formData[\"Additional Feedback?\"],\n    hasLaptop: formData[\"Do you have a company laptop?\"],\n    laptopSerialNumber: formData[\"Laptop Serial Number\"],\n    hasMobile: formData[\"Do you have a company mobile device?\"],\n    mobileNumber: formData[\"Mobile Number\"],\n    hasKeyCard: formData[\"Do you have a key card?\"],\n    hasCreditCard: formData[\"Do you have a company credit card?\"],\n    otherEquipment: formData[\"Other equipment to return?\"],\n    replacementName: formData[\"Replacement Employee Name\"],\n    replacementEmail: formData[\"Replacement Employee Email\"],\n    criticalProjects: formData[\"Critical Ongoing Projects\"],\n    documentationLocation: formData[\"Documentation Location\"],\n    keyContacts: formData[\"List key contacts for handoff\"],\n    status: 'initiated'\n  }\n};\n"
+      },
+      "id": "19d2b4f3-7413-4d40-872f-5e4f5cb74b71",
+      "name": "Parse Offboarding Data",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        672,
+        96
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "form": "253257032934052"
+      },
+      "id": "12286ff5-fa92-4e95-8b62-b2a52c79b54a",
+      "name": "Jotform Trigger",
+      "type": "n8n-nodes-base.jotFormTrigger",
+      "position": [
+        384,
+        96
+      ],
+      "webhookId": "f6d5e3bf-f1da-4a5e-b740-ce5f80cea767",
+      "typeVersion": 1,
+      "credentials": {
+        "jotFormApi": {
+          "id": "lfRoM3XIiGtm9m1y",
+          "name": "JotForm account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "subject": "=🚨 URGENT: Exit Interview Red Flags - {{ $('Jotform Trigger').item.json['Employee Name'] }}",
+        "message": "=<div style=\"background-color: #f9fafc; font-family: 'Segoe UI', Roboto, Arial, sans-serif; color: #333; padding: 30px;\">\n  <div style=\"max-width: 700px; margin: auto; background: #fff; padding: 30px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.05);\">\n\n    <h2 style=\"color: #d9534f; margin-top: 0;\">🚨 Critical Exit Interview Alert</h2>\n\n    <!-- EMPLOYEE INFO -->\n    <div style=\"margin-top: 20px;\">\n      <h3 style=\"color: #2a7ae4; border-bottom: 1px solid #eee; padding-bottom: 5px;\">👤 Employee Details</h3>\n      <table style=\"width: 100%; border-collapse: collapse; margin-top: 10px;\">\n        <tr><td style=\"padding: 8px; background-color: #f0f4f8;\"><strong>Name:</strong></td><td style=\"padding: 8px;\">{{ $('Jotform Trigger').item.json['Employee Name'] }}</td></tr>\n        <tr><td style=\"padding: 8px; background-color: #f0f4f8;\"><strong>Position:</strong></td><td style=\"padding: 8px;\">{{ $('Jotform Trigger').item.json.Position }}</td></tr>\n        <tr><td style=\"padding: 8px; background-color: #f0f4f8;\"><strong>Department:</strong></td><td style=\"padding: 8px;\">{{ $('Jotform Trigger').item.json.Department }}</td></tr>\n        <tr><td style=\"padding: 8px; background-color: #f0f4f8;\"><strong>Manager:</strong></td><td style=\"padding: 8px;\">{{ $('Jotform Trigger').item.json['Manager Name'] }}</td></tr>\n        <tr><td style=\"padding: 8px; background-color: #f0f4f8;\"><strong>Last Day:</strong></td><td style=\"padding: 8px;\">{{ $('Parse Offboarding Data').item.json.lastWorkingDay }}</td></tr>\n      </table>\n    </div>\n\n    <!-- RED FLAGS -->\n    <div style=\"margin-top: 30px; border-left: 5px solid #d9534f; background: #fff5f5; padding: 15px; border-radius: 6px;\">\n      <h3 style=\"color: #d9534f; margin-top: 0;\">⚠️ Red Flags</h3>\n      <p><strong>Issues:</strong><br>\n        {{ $json.flaggedIssues.map((flag, i) => (i + 1) + '. ' + flag.toUpperCase()).join('<br>') }}\n      </p>\n      <p>\n        <strong>Urgency:</strong> {{ $json.flagUrgency.toUpperCase() }}<br>\n        <strong>Requires Investigation:</strong> {{ $json.requiresInvestigation ? 'YES' : 'NO' }}<br>\n        <strong>Escalation:</strong> {{ $json.escalationRequired ? 'YES - Executive Level' : 'HR Level' }}\n      </p>\n    </div>\n\n    <!-- AI INSIGHTS -->\n    <div style=\"margin-top: 30px;\">\n      <h3 style=\"color: #2a7ae4; border-bottom: 1px solid #eee; padding-bottom: 5px;\">🤖 AI Summary</h3>\n      <p>{{ $json.executiveSummary }}</p>\n      <ul>\n        <li><strong>Primary Reason:</strong> {{ $json.primaryReason.replace('_', ' ').toUpperCase() }}</li>\n        <li><strong>Preventable:</strong> {{ $json.preventable ? 'YES (' + $json.preventabilityScore + '%)' : 'NO' }}</li>\n        {{ $json.managerIssue ? '<li><strong>Manager Issue:</strong> ' + $json.managementConcerns.join(', ') + '</li>' : '' }}\n      </ul>\n    </div>\n\n    <!-- RATINGS -->\n    <div style=\"margin-top: 30px;\">\n      <h3 style=\"color: #2a7ae4; border-bottom: 1px solid #eee; padding-bottom: 5px;\">⭐ Exit Ratings</h3>\n      <ul>\n        <li><strong>Satisfaction:</strong> {{ $('Parse Offboarding Data').item.json.overallSatisfaction }}/5</li>\n        <li><strong>Manager Relationship:</strong> {{ $('Parse Offboarding Data').item.json.managerRating }}/5</li>\n        <li><strong>Work Environment:</strong> {{ $('Parse Offboarding Data').item.json.workEnvironmentRating }}/5</li>\n      </ul>\n    </div>\n\n    <!-- ACTION ITEMS -->\n    <div style=\"margin-top: 30px;\">\n      <h3 style=\"color: #d9534f; border-bottom: 1px solid #eee; padding-bottom: 5px;\">📋 Immediate Action Items</h3>\n      <p>\n        {{ $json.actionItems.filter(item => item.priority === 'critical').map((item, i) => (i + 1) + '. ' + item.action + ' (' + item.owner + ')').join('<br>') }}\n      </p>\n    </div>\n\n    <!-- CONFIDENTIAL FOOTER -->\n    <div style=\"margin-top: 40px; padding: 15px; background-color: #fff3cd; border-left: 5px solid #ffc107; border-radius: 6px;\">\n      <strong>Confidential:</strong> This exit contains red flags. Handle with priority and care.\n    </div>\n\n    <hr style=\"margin: 40px 0; border: none; border-top: 1px solid #eee;\">\n    <p style=\"text-align: center; font-size: 13px; color: #999;\">AI-Powered Exit Interview System</p>\n  </div>\n</div>\n",
+        "options": {}
+      },
+      "id": "7c46e4ea-882e-4bb6-8884-6c2c5c45f9d9",
+      "name": "Send HR - AI Analysis",
+      "type": "n8n-nodes-base.gmail",
+      "position": [
+        2048,
+        144
+      ],
+      "webhookId": "83b7bcbf-ef3f-4e29-8b99-f4bb68b1237b",
+      "typeVersion": 2.1,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BPJt8PX4WmUFiMyH",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "project": {
+          "__rl": true,
+          "value": "10000",
+          "mode": "list",
+          "cachedResultName": "HR Kanban"
+        },
+        "issueType": {
+          "__rl": true,
+          "value": "10004",
+          "mode": "list",
+          "cachedResultName": "Task"
+        },
+        "summary": "=Employee Offboarding Checklist: {{ $('Parse Offboarding Data').item.json.employeeName }}",
+        "additionalFields": {
+          "description": "=Hi {{ $('Jotform Trigger').item.json['Employee Name'] }},  Thank you for your service. Here's your offboarding checklist:  \n\n**Last Working Day:**  {{ $('Parse Offboarding Data').item.json.lastWorkingDay }}  \n\n📦 **EQUIPMENT TO RETURN:**   \nReturn by: {{ $('Parse Offboarding Data').item.json.lastWorkingDay }}  \nShip to: IT Department, 1400 Independence Ave, Washington DC, 20250  \n\n\n🔑 **ACCESS DEACTIVATION:** \nAll access will be automatically revoked on {{ $('Parse Offboarding Data').item.json.lastWorkingDay }}: \n• Email account\n• Company systems\n• Building access\n• VPN  \n\n📄 **KNOWLEDGE TRANSFER:** \n{{ $('Jotform Trigger').item.json['Replacement Employee Name'] }} ({{ $('Jotform Trigger').item.json['Replacement Employee Email'] }})  \nPlease ensure: \n• Project documentation updated \n• Passwords transferred to manager \n• Critical contacts documented \n• Ongoing work status documented  \n\n\n📧 **BEFORE YOUR LAST DAY:** \n1. Return all equipment \n2. Forward personal emails \n3. Download personal files \n4. Complete knowledge transfer  \n\nQuestions? Contact hr@usda.gov  {{ $json.willingToReturn === 'Yes' ? 'We hope to work together again someday!' : 'Best wishes in your next role!' }}  \n\nHR Team"
+        }
+      },
+      "type": "n8n-nodes-base.jira",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        688
+      ],
+      "id": "850db485-a613-4eeb-ad30-eb7b789ce592",
+      "name": "Employee JIRA Ticket",
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "ITPcmkdlrCi6D1ti",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "project": {
+          "__rl": true,
+          "value": "10000",
+          "mode": "list",
+          "cachedResultName": "HR Kanban"
+        },
+        "issueType": {
+          "__rl": true,
+          "value": "10004",
+          "mode": "list",
+          "cachedResultName": "Task"
+        },
+        "summary": "=IT to Offboarding Employee - {{ $('Parse Offboarding Data').item.json.employeeName }} - by {{ $('Parse Offboarding Data').item.json.lastWorkingDay }}",
+        "additionalFields": {
+          "description": "=IT Offboarding Request\n\n**Employee:** {{ $('Parse Offboarding Data').item.json.employeeName }}\n**ID:** {{ $('Parse Offboarding Data').item.json.employeeId }}\n**Email:** {{ $('Parse Offboarding Data').item.json.employeeEmail }}\n**Department:** {{ $('Parse Offboarding Data').item.json.department }}\n**Last Day:** {{ $('Parse Offboarding Data').item.json.lastWorkingDay }}\n**Days Until:** {{ $('Merge Exit Analysis').item.json.daysUntilLastDay }}\n\n🔒 **ACCESS TO REVOKE ON {{ $('Parse Offboarding Data').item.json.lastWorkingDay }}**\n• Email account ({{ $('Parse Offboarding Data').item.json.employeeEmail }})\n• All company systems\n• VPN access\n• Building access card\n• Any admin privileges\n\n📦 **EQUIPMENT TO RECOVER:**\n{{ $json.equipmentList.length > 0 ? $json.equipmentList.map((item, i) => `${i + 1}. ${item}`).join('\\n') : 'No equipment listed' }}\n\n📧 **EMAIL FORWARDING:**\nForward to: {{ $('Jotform Trigger').item.json['Manager Name'] }} ({{ $('Jotform Trigger').item.json['Manager Email'] }})\nDuration: 30 days\n\n💾 **DATA TRANSFER:**\n• Backup employee files: {{ $('Jotform Trigger').item.json['Documentation Location'] }}\n• Transfer to: {{ $('Parse Offboarding Data').item.json.replacementName }}\n\n📋 **CHECKLIST:**\n[ ] Revoke all system access\n[ ] Disable email account\n[ ] Forward emails to manager\n[ ] Backup user files\n[ ] Transfer critical data\n[ ] Deactivate VPN\n[ ] Disable badge access\n[ ] Confirm equipment return\n[ ] Remove from distribution lists\n[ ] Update org chart systems\n\n{{ $json.daysUntilLastDay < 7 ? '⚠️ URGENT - Less than 1 week!' : '' }}\n\nSchedule access revocation for EOD {{ $('Parse Offboarding Data').item.json.lastWorkingDay }}\n\nHR Team"
+        }
+      },
+      "type": "n8n-nodes-base.jira",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        448
+      ],
+      "id": "85434911-0921-4937-9ab6-569479ce1ed9",
+      "name": "IT JIRA Ticket",
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "ITPcmkdlrCi6D1ti",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2272,
+        656
+      ],
+      "id": "66a03435-5911-4248-b712-74f5a365d9c1",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "dedupeValue": "={{ $('IT JIRA Ticket').item.json.id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        2416,
+        656
+      ],
+      "id": "bab3c467-9e9f-451d-89f4-416a9bb2c67e",
+      "name": "Remove Duplicates"
+    },
+    {
+      "parameters": {
+        "content": "**CREATE JIRA TICKETS**\n\nTo track offboarding, \naccess revocation, \nequipment to be returned\n",
+        "height": 528,
+        "width": 384
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1520,
+        368
+      ],
+      "typeVersion": 1,
+      "id": "aff7d95d-6502-4a95-b8c9-848141aae4bf",
+      "name": "Sticky Note8"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Exit Interview Analysis",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract AI Analysis": {
+      "main": [
+        [
+          {
+            "node": "Merge Exit Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Exit Analysis": {
+      "main": [
+        [
+          {
+            "node": "Send HR - AI Analysis",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Manager Action Items",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "IT JIRA Ticket",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Employee JIRA Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send IT Offboarding": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Employee Checklist": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "AI Exit Interview Analysis": {
+      "main": [
+        [
+          {
+            "node": "Extract AI Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Manager Action Items": {
+      "main": [
+        []
+      ]
+    },
+    "Parse Offboarding Data": {
+      "main": [
+        [
+          {
+            "node": "AI Exit Interview Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jotform Trigger": {
+      "main": [
+        [
+          {
+            "node": "Parse Offboarding Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send HR - AI Analysis": {
+      "main": [
+        []
+      ]
+    },
+    "Employee JIRA Ticket": {
+      "main": [
+        [
+          {
+            "node": "Send Employee Checklist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IT JIRA Ticket": {
+      "main": [
+        [
+          {
+            "node": "Send IT Offboarding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log to Google Sheets": {
+      "main": [
+        []
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Log to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "9c8c8453-4fed-47bd-8c2b-b6b96161d558",
+  "meta": {
+    "templateId": "9697",
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5fdb1bcecbfc9c967f140a9373ec2646ba5fcb5bf5aea75e2d7bb0a12c204bcf"
+  },
+  "id": "xth7e8rJT6giOrsM",
+  "tags": []
+}
